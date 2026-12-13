@@ -84,12 +84,17 @@ input[type=search]{width:100%;background:var(--card);border:1px solid var(--line
 .ph-add b{font-size:1.5rem;line-height:1}
 .ex{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .ex a{flex:1;min-width:140px;text-align:center;background:var(--card);border:1px solid var(--line);color:var(--tx);border-radius:10px;padding:10px;text-decoration:none;font-size:.88rem}
-#viewer{position:fixed;inset:0;background:rgba(0,0,0,.94);z-index:40;display:none;flex-direction:column}
+#viewer{position:fixed;inset:0;background:#000;z-index:40;display:none;flex-direction:column}
 #viewer.open{display:flex}
 #viewer img{flex:1;min-height:0;width:100%;object-fit:contain}
 #viewer .bar{display:flex;justify-content:space-between;padding:12px 14px calc(12px + env(safe-area-inset-bottom))}
 #viewer button{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:10px 16px;font:inherit}
 #viewer button.del{color:#ff8a80}
+#viewer{touch-action:pan-y}
+#vcnt{position:absolute;top:calc(10px + env(safe-area-inset-top));left:0;right:0;text-align:center;color:var(--mut);font-size:.9rem;z-index:2}
+#viewer button.nav{position:absolute;top:50%;transform:translateY(-50%);width:46px;height:64px;font-size:2rem;line-height:1;padding:0;background:rgba(26,31,35,.7);border-radius:12px;z-index:2}
+#viewer button.prev{left:6px}#viewer button.next{right:6px}
+#viewer button.nav[disabled]{display:none}
 /* diagrams */
 .fr{fill:none;stroke:#47525b;stroke-width:1}
 .g{stroke:var(--ac);stroke-width:.8;stroke-dasharray:3 2;fill:none;opacity:.85}
@@ -106,7 +111,7 @@ input[type=search]{width:100%;background:var(--card);border:1px solid var(--line
 <main id="view"></main>
 <nav class="tabs" id="tabs"></nav>
 <div id="detail"></div>
-<div id="viewer"><img id="vimg" alt=""><div class="bar"><button id="vcl">Chiudi</button><button class="del" id="vdel">Elimina</button></div></div>
+<div id="viewer"><div id="vcnt"></div><img id="vimg" alt=""><button class="nav prev" id="vprev" aria-label="Precedente">‹</button><button class="nav next" id="vnext" aria-label="Successiva">›</button><div class="bar"><button id="vcl">Chiudi</button><button class="del" id="vdel">Elimina</button></div></div>
 
 <script>
 /* ============ DIAGRAMMI (viewBox 120x80) ============ */
@@ -130,12 +135,10 @@ sguardo:D(G3+'<circle class="s" cx="40.7" cy="30" r="6"/><path class="s3" d="M32
 orizzonte:D('<path class="s4" d="M2 52.7H118V78H2Z" stroke="none"/><path class="l" d="M2 52.7H118"/><circle class="s" cx="86" cy="43" r="6" opacity=".95"/><path class="g" d="M2 27.3H118M2 52.7H118"/><path d="M14 72L30 72" stroke="#9aa6b0" stroke-width="1"/><text class="lb" x="36" y="74">dritto!</text>'),
 livelli:D('<rect class="s3" x="2" y="52" width="116" height="26" stroke="none"/><rect class="s4" x="2" y="34" width="116" height="18" stroke="none"/><rect x="2" y="2" width="116" height="32" fill="#232e37" stroke="none"/><text class="lb" x="8" y="70" fill="#f5b942">primo piano</text><text class="lb" x="8" y="46">medio piano</text><text class="lb" x="8" y="14">sfondo</text><circle class="s" cx="84" cy="43" r="4"/>'),
 pattern:D([0,1,2].map(r=>[0,1,2,3,4].map(c=>(r==1&&c==3)?`<rect class="s" x="${14+c*20}" y="${14+r*20}" width="12" height="12" rx="2"/>`:`<circle class="s2" cx="${20+c*20}" cy="${20+r*20}" r="6" opacity=".7"/>`).join('')).join('')),
-bilancio:D('<path class="s3" d="M60 62L52 78H68Z" stroke="none"/><path d="M14 62H106" stroke="#9aa6b0" stroke-width="1.4"/><circle class="s" cx="30" cy="48" r="12"/><circle class="s2" cx="84" cy="55" r="5"/><circle class="s2" cx="98" cy="55" r="5"/>'),
 curva:D('<path class="g" d="M25 78C95 62 25 40 60 30S85 12 92 6"/><path class="l" d="M25 78C95 62 25 40 60 30S85 12 92 6"/><circle class="s" cx="92" cy="8" r="3.5"/>'),
 silhouette:D('<circle class="s" cx="60" cy="38" r="26" opacity=".85"/><path d="M52 78V50C52 42 68 42 68 50V78Z" fill="#0b0d0f" stroke="none"/><circle cx="60" cy="42" r="5" fill="#0b0d0f"/>'),
 bordi:D('<circle class="s" cx="60" cy="40" r="7"/><path class="l" d="M60 8V22M60 72V58M18 40H34M102 40H86M16 10l7 7M104 10l-7 7M16 70l7-7M104 70l-7-7" opacity=".7"/>'),
-scala:D('<path class="s3" d="M6 78L56 8L110 78Z" stroke="none"/><path class="s4" d="M56 8L110 78H70Z" stroke="none"/><circle class="s" cx="30" cy="70" r="2.6"/><path class="l" d="M30 72V77"/>'),
-triangoli:D('<path class="g" d="M60 14L26 66H94Z"/><circle class="s" cx="60" cy="14" r="5"/><circle class="s2" cx="26" cy="66" r="5"/><circle class="s2" cx="94" cy="66" r="5"/>')
+scala:D('<path class="s3" d="M6 78L56 8L110 78Z" stroke="none"/><path class="s4" d="M56 8L110 78H70Z" stroke="none"/><circle class="s" cx="30" cy="70" r="2.6"/><path class="l" d="M30 72V77"/>')
 };
 
 /* ============ DATI ============ */
@@ -199,7 +202,7 @@ const T=[
  desc:'Riducendo la profondità di campo lo sfondo si sfoca e il soggetto risalta senza distrazioni.',
  when:'Soprattutto nei ritratti, ma anche per dettagli e animali.',
  tips:['Usa un\'apertura ampia (valori f bassi) oppure focali lunghe su soggetti relativamente vicini.','Esempio dell\'articolo: f/1.8 su full frame ha isolato il muso di un gatto.','Più lo sfondo è lontano dal soggetto, più sfoca.','Sul telefono: modalità Ritratto o avvicinati molto al soggetto.'],
- rel:['riempire','bordi','triangoli']},
+ rel:['riempire','bordi']},
 {id:'punto',n:'Cambiare punto di vista',art:1,tag:'Dal basso, dall\'alto',scenes:['banale','architettura','dettaglio','strada'],
  quick:'Non scattare all\'altezza degli occhi: abbassati quasi a terra o sali.',
  desc:'Invece di fotografare all\'altezza degli occhi, riprendi da una posizione più alta o più bassa per immagini diverse e più originali.',
@@ -218,7 +221,7 @@ const T=[
  desc:'Linee oblique (scale, ringhiere, rive, ombre) danno energia e movimento, mentre orizzontali e verticali sono calme e stabili.',
  when:'Scene statiche che vuoi rendere più vive; strade, scale, rami, ombre lunghe.',
  tips:['Metti il soggetto lungo la diagonale, meglio se dal basso-sinistra verso l\'alto-destra (lettura naturale).','Spostati di lato o abbassati per trasformare una linea orizzontale in diagonale.'],
- rel:['linee','punto','triangoli']},
+ rel:['linee','punto']},
 {id:'sguardo',n:'Spazio per lo sguardo',tag:'Direzione del soggetto',scenes:['ritratto','strada'],
  quick:'Lascia più spazio davanti a dove guarda o va il soggetto che dietro di lui.',
  desc:'Se una persona (o un animale, un veicolo) guarda o si muove in una direzione, lascia spazio libero in quella direzione. Senza, l\'immagine sembra «schiacciata» contro il bordo.',
@@ -243,12 +246,6 @@ const T=[
  when:'Facciate, finestre, ombrelli, file di oggetti, una persona in mezzo a un motivo regolare.',
  tips:['Metti l\'elemento diverso su un incrocio dei terzi.','A volte basta aspettare che passi qualcuno.'],
  rel:['ripetizioni','terzi']},
-{id:'bilancio',n:'Bilanciamento visivo',tag:'Pesi a confronto',scenes:['paesaggio','strada','minimal'],
- quick:'Se hai un soggetto pesante da un lato, bilancialo con qualcosa di leggero ma distante dall\'altro.',
- desc:'Un elemento grande o scuro «pesa» più di uno piccolo o chiaro. Un buon equilibrio non richiede simmetria: un grande vicino al centro si compensa con piccoli lontani.',
- when:'Composizioni asimmetriche, scene con un soggetto decentrato.',
- tips:['Un piccolo elemento colorato lontano può bilanciare un grande elemento scuro.','Guarda la foto in miniatura: dove «pende»?'],
- rel:['terzi','negativo']},
 {id:'curva',n:'Curve a S',tag:'Percorso morbido',scenes:['paesaggio','strada'],
  quick:'Cerca fiumi, strade o sentieri che serpeggiano e usali come percorso verso lo sfondo.',
  desc:'Una curva a forma di S porta lo sguardo lentamente dal primo piano allo sfondo, aggiungendo eleganza e senso di viaggio.',
@@ -272,13 +269,7 @@ const T=[
  desc:'Senza un riferimento le montagne, gli edifici o le dune sembrano di dimensioni indefinite. Una piccola figura trasmette immediatamente grandezza.',
  when:'Paesaggi grandiosi, monumenti, architetture.',
  tips:['La figura può essere piccola e su un incrocio dei terzi.','Colore vivace per la persona = punto focale.'],
- rel:['primopiano','negativo']},
-{id:'triangoli',n:'Triangoli',tag:'Struttura stabile',scenes:['ritratto','strada','caos','dettaglio'],
- quick:'Cerca tre elementi che formino un triangolo (anche immaginario) tra loro.',
- desc:'Tre punti di interesse disposti a triangolo creano un equilibrio dinamico: l\'occhio li percorre in tondo e resta nella foto.',
- when:'Gruppi di persone, nature morte, scene di strada con più elementi.',
- tips:['Funziona con volti, mani e oggetti nelle foto di gruppo.','Il triangolo può essere dritto o capovolto.'],
- rel:['diagonali','dof']}
+ rel:['primopiano','negativo']}
 ];
 const BYID=Object.fromEntries(T.map(t=>[t.id,t]));
 const STEPS=[
@@ -293,7 +284,7 @@ const STEPS=[
 ];
 /* ============ STATO ============ */
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const VERSION='1.2';
+const VERSION='1.3';
 let favs=new Set(store.get('fav',[]));
 let sel=new Set(store.get('sel',[]));
 let done=new Set(store.get('done',[]));
@@ -411,7 +402,7 @@ function render(){
  ({guida:viewGuida,tecniche:viewTecniche,mirino:viewMirino,check:viewCheck})[tab]();
 }
 /* ---- Foto (IndexedDB, solo sul telefono) ---- */
-const SQ={terzi:'rule of thirds',simmetria:'symmetry architecture',linee:'leading lines',ripetizioni:'repeating patterns',riempire:'frame filling close-up',negativo:'negative space minimalist',primopiano:'foreground landscape',incorniciare:'natural frame photography',dof:'shallow depth of field portrait',punto:'low angle photography',aurea:'golden ratio composition',diagonali:'diagonal lines composition',sguardo:'portrait looking space',orizzonte:'horizon landscape',livelli:'landscape layers foreground',pattern:'pattern one different',bilancio:'visual balance composition',curva:'s curve road',silhouette:'silhouette sunset',bordi:'clean background portrait',scala:'person small mountain scale',triangoli:'triangle composition'};
+const SQ={terzi:'rule of thirds',simmetria:'symmetry architecture',linee:'leading lines',ripetizioni:'repeating patterns',riempire:'frame filling close-up',negativo:'negative space minimalist',primopiano:'foreground landscape',incorniciare:'natural frame photography',dof:'shallow depth of field portrait',punto:'low angle photography',aurea:'golden ratio composition',diagonali:'diagonal lines composition',sguardo:'portrait looking space',orizzonte:'horizon landscape',livelli:'landscape layers foreground',pattern:'pattern one different',curva:'s curve road',silhouette:'silhouette sunset',bordi:'clean background portrait',scala:'person small mountain scale'};
 const PDB={
  open(){return new Promise((res,rej)=>{const r=indexedDB.open('composizione',1);r.onupgradeneeded=()=>{const st=r.result.createObjectStore('photos',{keyPath:'id',autoIncrement:true});st.createIndex('tech','tech')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})},
  async add(tech,blob){const db=await this.open();return new Promise((res,rej)=>{const tx=db.transaction('photos','readwrite');tx.objectStore('photos').add({tech,blob,ts:Date.now()});tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error)})},
@@ -430,27 +421,52 @@ async function shrink(file,max=1100){
 }
 let urls=[];
 function freeUrls(){urls.forEach(u=>URL.revokeObjectURL(u));urls=[]}
-async function loadPhotos(id){
+let vlist=[],vidx=0,vtech=null;
+async function loadPhotos(id,reopen){
  const box=$('#myph'); if(!box)return;
  let items=[];
  try{items=await PDB.list(id)}catch(e){box.innerHTML='<p class="hint">Archivio foto non disponibile su questo browser.</p>';return}
  if(currentDetail!==id)return;
  freeUrls();
- const th=items.map(it=>{const u=URL.createObjectURL(it.blob);urls.push(u);return `<img src="${u}" data-pid="${it.id}" alt="La mia foto">`}).join('');
+ vlist=items.map(it=>{const u=URL.createObjectURL(it.blob);urls.push(u);return {id:it.id,url:u}});
+ vtech=id;
+ const th=vlist.map((p,i)=>`<img src="${p.url}" data-i="${i}" alt="La mia foto">`).join('');
  box.innerHTML=`<div class="ph-grid">${th}<label class="ph-add"><b>+</b>Aggiungi foto<input type="file" id="pin" accept="image/*" multiple hidden></label></div>`;
- box.querySelectorAll('img').forEach(im=>im.onclick=()=>openViewer(im.src,+im.dataset.pid,id));
+ box.querySelectorAll('img').forEach(im=>im.onclick=()=>openViewer(+im.dataset.i));
  $('#pin').onchange=async e=>{
   const files=[...e.target.files]; if(!files.length)return;
   box.insertAdjacentHTML('beforeend','<p class="hint">Salvo…</p>');
   for(const f of files){try{await PDB.add(id,await shrink(f))}catch(err){}}
   loadPhotos(id);
  };
+ if(typeof reopen==='number'){ if(vlist.length)showPhoto(Math.min(reopen,vlist.length-1)); else if($('#viewer').classList.contains('open'))history.back(); }
 }
-let vctx=null;
-function openViewer(src,pid,tech){vctx={pid,tech};$('#vimg').src=src;$('#viewer').classList.add('open')}
-function closeViewer(){$('#viewer').classList.remove('open');vctx=null}
-$('#vcl').onclick=closeViewer;
-$('#vdel').onclick=async()=>{if(!vctx)return;if(!confirm('Eliminare questa foto?'))return;const c=vctx;await PDB.del(c.pid);closeViewer();loadPhotos(c.tech)};
+function showPhoto(i){
+ vidx=i;const p=vlist[i];
+ $('#vimg').src=p.url;
+ $('#vcnt').textContent=(i+1)+' / '+vlist.length;
+ $('#vprev').disabled=i<=0;$('#vnext').disabled=i>=vlist.length-1;
+}
+function openViewer(i){
+ showPhoto(i);
+ if(!$('#viewer').classList.contains('open')){$('#viewer').classList.add('open');history.pushState({d:currentDetail,v:1},'')}
+}
+function hideViewer(){$('#viewer').classList.remove('open')}
+function step(d){const n=vidx+d;if(n>=0&&n<vlist.length)showPhoto(n)}
+$('#vcl').onclick=()=>history.back();
+$('#vprev').onclick=()=>step(-1);
+$('#vnext').onclick=()=>step(1);
+$('#vdel').onclick=async()=>{
+ if(!vlist.length)return;
+ if(!confirm('Eliminare questa foto?'))return;
+ const p=vlist[vidx],at=vidx;
+ await PDB.del(p.id);
+ loadPhotos(vtech,at);
+};
+(()=>{let x0=null,y0=null;const v=$('#viewer');
+ v.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+ v.addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)step(dx<0?1:-1)},{passive:true});
+})();
 /* ---- Dettaglio ---- */
 let currentDetail=null;
 function openDetail(id,silent){
@@ -479,7 +495,11 @@ function openDetail(id,silent){
  loadPhotos(id);
 }
 function closeDetail(){$('#detail').classList.remove('open');currentDetail=null;freeUrls()}
-window.addEventListener('popstate',()=>{ if(history.state&&history.state.d){openDetail(history.state.d,true)}else closeDetail() });
+window.addEventListener('popstate',()=>{
+ hideViewer();
+ const st=history.state;
+ if(st&&st.d){ if(currentDetail!==st.d)openDetail(st.d,true) } else closeDetail();
+});
 $('#ver').textContent='v'+VERSION;
 renderTabs();render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
