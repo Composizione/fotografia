@@ -63,12 +63,21 @@ input[type=search]{width:100%;background:var(--card);border:1px solid var(--line
 .rel{display:flex;gap:6px;flex-wrap:wrap}
 .rel button{background:var(--card);border:1px solid var(--line);color:var(--tx);border-radius:999px;padding:7px 12px;font:inherit;font-size:.85rem}
 /* camera */
-.cam{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:3/4;max-height:62vh;margin:4px auto 10px;width:100%}
-.cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cam{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:3/4;margin:4px auto 10px;width:100%;max-width:100%}
+.cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .cam svg.ov{position:absolute;inset:0;width:100%;height:100%}
 .cam .ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--mut);text-align:center;padding:20px;background:repeating-linear-gradient(45deg,#14181b,#14181b 14px,#12161a 14px,#12161a 28px)}
 .btn{background:var(--ac);color:#1b1400;border:0;border-radius:12px;padding:11px 18px;font:inherit;font-weight:650}
 .ov line,.ov path,.ov circle,.ov rect{stroke:var(--ac);stroke-width:1.6;fill:none;vector-effect:non-scaling-stroke;opacity:.9}
+.sel{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--tx);padding:11px 12px;font:inherit;margin-bottom:8px}
+.tipbox{background:#2a2412;border:1px solid #5a4818;border-radius:12px;padding:9px 12px;margin:0 0 8px;color:var(--ac2);font-size:.88rem}
+.shutterrow{display:flex;justify-content:center;margin:6px 0 2px}
+.shutter{width:72px;height:72px;border-radius:50%;background:#fff;border:5px solid var(--ac);box-shadow:0 0 0 3px #12161a;padding:0}
+.shutter:active{transform:scale(.93);background:var(--ac2)}
+.shutter[hidden]{display:none}
+.flash{position:absolute;inset:0;background:#fff;opacity:.85;pointer-events:none;animation:fl .25s ease-out forwards}
+@keyframes fl{to{opacity:0}}
+#shotmsg a{color:var(--ac)}
 /* checklist */
 .step{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 10px;width:100%;text-align:left;color:inherit;font:inherit}
 .step .box{flex:0 0 26px;height:26px;border-radius:8px;border:2px solid var(--mut);display:flex;align-items:center;justify-content:center;font-weight:700;color:transparent;margin-top:1px}
@@ -111,7 +120,7 @@ input[type=search]{width:100%;background:var(--card);border:1px solid var(--line
 <main id="view"></main>
 <nav class="tabs" id="tabs"></nav>
 <div id="detail"></div>
-<div id="viewer"><div id="vcnt"></div><img id="vimg" alt=""><button class="nav prev" id="vprev" aria-label="Precedente">‹</button><button class="nav next" id="vnext" aria-label="Successiva">›</button><div class="bar"><button id="vcl">Chiudi</button><button class="del" id="vdel">Elimina</button></div></div>
+<div id="viewer"><div id="vcnt"></div><img id="vimg" alt=""><button class="nav prev" id="vprev" aria-label="Precedente">‹</button><button class="nav next" id="vnext" aria-label="Successiva">›</button><div class="bar"><button id="vcl">Chiudi</button><button id="vsave">Salva nel telefono</button><button class="del" id="vdel">Elimina</button></div></div>
 
 <script>
 /* ============ DIAGRAMMI (viewBox 120x80) ============ */
@@ -284,7 +293,7 @@ const STEPS=[
 ];
 /* ============ STATO ============ */
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const VERSION='1.4';
+const VERSION='1.5';
 let favs=new Set(store.get('fav',[]));
 let sel=new Set(store.get('sel',[]));
 let done=new Set(store.get('done',[]));
@@ -369,24 +378,66 @@ function ovSvg(k){
  if(k==='orizz')s=L(0,33.3,100,33.3)+L(0,50,100,50)+L(0,66.7,100,66.7)+L(50,44,50,56);
  return `<svg class="ov" viewBox="0 0 100 100" preserveAspectRatio="none">${s}</svg>`;
 }
+const T2O={terzi:'terzi',aurea:'phi',diagonali:'diag',simmetria:'centro',orizzonte:'orizz'};
+let camTech=store.get('camtech','terzi'); if(!BYID[camTech])camTech='terzi';
 function viewMirino(){
- $('#view').innerHTML=`<div class="cam" id="cam"><video id="vid" playsinline muted autoplay></video>${ovSvg(overlay)}
- <div class="ph" id="ph"><div>Apri la fotocamera per vedere le griglie sulla scena reale.<br><small>Il video resta sul telefono, non viene registrato né inviato.</small></div><button class="btn" id="go">Attiva fotocamera</button></div></div>
+ const opts=T.map(t=>`<option value="${t.id}" ${t.id===camTech?'selected':''}>${esc(t.n)}</option>`).join('');
+ $('#view').innerHTML=`<label class="hint" for="ct" style="display:block;margin:2px 0 4px">Composizione che stai provando</label>
+ <select id="ct" class="sel">${opts}</select>
+ <div class="tipbox" id="tip">${esc(BYID[camTech].quick)}</div>
+ <div class="cam" id="cam"><video id="vid" playsinline muted autoplay></video>${ovSvg(overlay)}
+ <div class="ph" id="ph"><div>Attiva la fotocamera per vedere la griglia sulla scena e scattare.<br><small>Le foto si salvano nella scheda della tecnica scelta, solo sul telefono.</small></div><button class="btn" id="go">Attiva fotocamera</button></div></div>
+ <div class="shutterrow"><button class="shutter" id="shot" aria-label="Scatta" hidden></button></div>
+ <div id="shotmsg" class="hint" style="text-align:center;min-height:1.5em;margin:6px 0"></div>
  <div class="chips" style="justify-content:center">${OVS.map(([k,l])=>`<button class="chip ${overlay===k?'on':''}" data-o="${k}">${l}</button>`).join('')}</div>
- <p class="hint" style="margin-top:12px;text-align:center">Per fotografare usa l'app Fotocamera: qui è solo un mirino di prova per «leggere» la scena.</p>`;
- $('#view').querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{overlay=b.dataset.o;store.set('ov',overlay);const v=$('#vid').srcObject;const keep=!!v;viewMirino();if(keep)startCam()});
+ <p class="hint" style="margin-top:12px;text-align:center">La griglia serve solo da guida: non viene salvata nella foto.</p>`;
+ $('#ct').onchange=e=>{camTech=e.target.value;store.set('camtech',camTech);if(T2O[camTech]){overlay=T2O[camTech];store.set('ov',overlay)}viewMirino()};
+ $('#view').querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{overlay=b.dataset.o;store.set('ov',overlay);viewMirino()});
  $('#go').onclick=startCam;
+ $('#shot').onclick=snap;
  if(stream)attachStream();
 }
 async function startCam(){
  try{
-  if(!stream)stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+  if(!stream)stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1600},height:{ideal:1200}},audio:false});
   attachStream();
  }catch(e){
   const ph=$('#ph'); if(ph)ph.querySelector('div').innerHTML='Fotocamera non disponibile o permesso negato.<br><small>Controlla i permessi del sito nelle impostazioni del browser.</small>';
  }
 }
-function attachStream(){const v=$('#vid');if(!v||!stream)return;v.srcObject=stream;v.play().catch(()=>{});const ph=$('#ph');if(ph)ph.style.display='none'}
+function sizeCam(){
+ const v=$('#vid'),c=$('#cam'); if(!v||!c||!v.videoWidth)return;
+ const ar=v.videoWidth/v.videoHeight, avail=c.parentElement.clientWidth;
+ const w=Math.min(avail,window.innerHeight*0.5*ar);
+ c.style.width=w+'px'; c.style.aspectRatio=String(ar);
+}
+function attachStream(){
+ const v=$('#vid');if(!v||!stream)return;
+ v.srcObject=stream; v.onloadedmetadata=sizeCam; v.play().catch(()=>{});
+ const ph=$('#ph');if(ph)ph.style.display='none';
+ const sh=$('#shot');if(sh)sh.hidden=false;
+ sizeCam();
+}
+window.addEventListener('resize',()=>{if(tab==='mirino')sizeCam()});
+async function snap(){
+ const v=$('#vid'); if(!stream||!v||!v.videoWidth)return;
+ const msg=$('#shotmsg'); const sh=$('#shot'); sh.disabled=true;
+ try{
+  let blob=null;
+  try{ if('ImageCapture' in window){ blob=await new ImageCapture(stream.getVideoTracks()[0]).takePhoto(); } }catch(e){ blob=null; }
+  if(!blob){
+   const c=document.createElement('canvas'); c.width=v.videoWidth; c.height=v.videoHeight;
+   c.getContext('2d').drawImage(v,0,0);
+   blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));
+  }
+  const out=await shrink(blob,2400,.9);
+  await PDB.add(camTech,out);
+  const f=document.createElement('div'); f.className='flash'; $('#cam').appendChild(f); setTimeout(()=>f.remove(),300);
+  msg.innerHTML='✓ Salvata in «'+esc(BYID[camTech].n)+'» · <a href="#" id="seeit">Vedi</a>';
+  $('#seeit').onclick=e=>{e.preventDefault();stopCam();openDetail(camTech)};
+ }catch(e){ msg.textContent='Scatto non riuscito, riprova.'; }
+ sh.disabled=false;
+}
 function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
 /* ---- Checklist ---- */
 function viewCheck(){
@@ -409,7 +460,7 @@ const PDB={
  async list(tech){const db=await this.open();return new Promise((res,rej)=>{const rq=db.transaction('photos').objectStore('photos').index('tech').getAll(tech);rq.onsuccess=()=>res(rq.result);rq.onerror=()=>rej(rq.error)})},
  async del(id){const db=await this.open();return new Promise((res,rej)=>{const tx=db.transaction('photos','readwrite');tx.objectStore('photos').delete(id);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error)})}
 };
-async function shrink(file,max=1100){
+async function shrink(file,max=1100,q=.85){
  let bmp;
  try{bmp=await createImageBitmap(file)}catch(e){
   bmp=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=URL.createObjectURL(file)});
@@ -417,7 +468,7 @@ async function shrink(file,max=1100){
  const w=bmp.width,h=bmp.height,k=Math.min(1,max/Math.max(w,h));
  const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);
  c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
- return new Promise(res=>c.toBlob(b=>res(b),'image/jpeg',.85));
+ return new Promise(res=>c.toBlob(b=>res(b),'image/jpeg',q));
 }
 let urls=[];
 function freeUrls(){urls.forEach(u=>URL.revokeObjectURL(u));urls=[]}
@@ -454,6 +505,15 @@ function openViewer(i){
 function hideViewer(){$('#viewer').classList.remove('open')}
 function step(d){const n=vidx+d;if(n>=0&&n<vlist.length)showPhoto(n)}
 $('#vcl').onclick=()=>history.back();
+$('#vsave').onclick=async()=>{
+ if(!vlist.length)return;
+ try{
+  const blob=await (await fetch(vlist[vidx].url)).blob();
+  const file=new File([blob],'composizione-'+Date.now()+'.jpg',{type:'image/jpeg'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){if(e&&e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=vlist[vidx].url;a.download=file.name;document.body.appendChild(a);a.click();a.remove();
+ }catch(e){}
+};
 $('#vprev').onclick=()=>step(-1);
 $('#vnext').onclick=()=>step(1);
 $('#vdel').onclick=async()=>{
@@ -494,7 +554,7 @@ function openDetail(id,silent){
  $('#detail').scrollTop=0;
  loadPhotos(id);
 }
-function closeDetail(){$('#detail').classList.remove('open');currentDetail=null;freeUrls()}
+function closeDetail(){$('#detail').classList.remove('open');currentDetail=null;freeUrls();if(tab==='mirino')render()}
 window.addEventListener('popstate',()=>{
  hideViewer();
  const st=history.state;
